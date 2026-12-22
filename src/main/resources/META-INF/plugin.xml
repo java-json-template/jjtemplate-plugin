@@ -4,7 +4,32 @@
     <vendor email="sibmaks@gmail.com" url="https://github.com/sibmaks">sibmaks</vendor>
 
     <description><![CDATA[
-        Support for JJTemplate (*.jjt) files: syntax highlighting and completion.
+        <p>JJTemplate brings Java JSON Template (JJT) language support to JetBrains IDEs.
+        Write, navigate, validate, render and optimize dynamic JSON templates in
+        <code>.jjt</code> and <code>.jjtemplate</code> files.</p>
+
+        <p><b>Editor features</b></p>
+        <ul>
+            <li>Syntax highlighting for JSON, template expressions, functions and variable references.</li>
+            <li>Completion for built-in function namespaces, function signatures, variables and JSON Schema properties.</li>
+            <li>Go to Declaration, Rename refactoring and spelling corrections that update local variable usages.</li>
+            <li>Diagnostics for malformed expressions, duplicate keys and unused definitions, with JSON Schema validation.</li>
+            <li>Code formatting, indentation, brace matching and code folding.</li>
+        </ul>
+
+        <p><b>Compile and preview</b></p>
+        <p>Use the JJTemplate tool window to generate a context skeleton, supply sample JSON values and mock
+        method calls. Compile the active template and inspect the rendered JSON in a read-only editor tab.</p>
+
+        <p><b>Optimize templates</b></p>
+        <p>Apply constant folding, variable inlining and unused variable elimination independently.
+        Review the optimized template in a separate editor tab.</p>
+
+        <p>Open a JJTemplate file and use the JJTemplate tool window to get started. The Copy Minified JSON
+        action is also available for templates containing valid JSON and ordinary JSON files.</p>
+
+        <p><a href="https://github.com/sibmaks/jjtemplate-plugin">Plugin documentation and source code</a> |
+        <a href="https://github.com/java-json-template/jjtemplate">JJTemplate engine and language reference</a></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
