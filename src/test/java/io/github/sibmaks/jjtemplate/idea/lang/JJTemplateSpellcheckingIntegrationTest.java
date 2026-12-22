@@ -1,11 +1,16 @@
 package io.github.sibmaks.jjtemplate.idea.lang;
 
+import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.spellchecker.inspections.SpellCheckingInspection;
+import com.intellij.spellchecker.util.SpellCheckerBundle;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase5;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -107,6 +112,33 @@ class JJTemplateSpellcheckingIntegrationTest extends LightJavaCodeInsightFixture
     @Test
     void spellingCorrectionRenamesExactNamedRangeExampleFromUsage() {
         assertExactNamedRangeSpellingCorrection(false);
+    }
+
+    @Test
+    void suppliedSpellingSuggestionsReplaceDefaultCorrectionsAndKeepDictionaryFix() {
+        var file = getFixture().configureByText("supplied-suggestions.jjt", """
+                {
+                  "definitions": [{"attachements": []}],
+                  "template": "{{ .<caret>attachements }}"
+                }
+                """);
+        var typo = "attachements";
+        var fixes = ReadAction.nonBlocking(() -> {
+            var offset = getFixture().getCaretOffset();
+            var host = file.findElementAt(offset);
+            var relativeOffset = offset - host.getTextRange().getStartOffset();
+            return new JJTemplateSpellcheckingStrategy().getRegularFixes(
+                    host, TextRange.from(relativeOffset, typo.length()), false, typo, Set.of("attachments")
+            );
+        }).executeSynchronously();
+
+        var changeFamily = SpellCheckerBundle.message("change.to.title");
+        assertEquals(2, Arrays.stream(fixes)
+                .filter(fix -> changeFamily.equals(fix.getFamilyName()))
+                .count());
+        assertEquals(1, Arrays.stream(fixes).filter(fix -> "attachments".equals(fix.getName())).count());
+        assertTrue(Arrays.stream(fixes).anyMatch(fix ->
+                SpellCheckerBundle.message("save.0.to.dictionary.fix", "").equals(fix.getFamilyName())));
     }
 
     private void assertExactNamedRangeSpellingCorrection(boolean caretInDefinition) {

@@ -1,16 +1,21 @@
 package io.github.sibmaks.jjtemplate.idea.lang;
 
+import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiElement;
 import com.intellij.spellchecker.inspections.IdentifierSplitter;
 import com.intellij.spellchecker.tokenizer.SpellcheckingStrategy;
 import com.intellij.spellchecker.tokenizer.TokenConsumer;
 import com.intellij.spellchecker.tokenizer.Tokenizer;
+import com.intellij.spellchecker.util.SpellCheckerBundle;
 import io.github.sibmaks.jjtemplate.lexer.TemplateLexer;
 import io.github.sibmaks.jjtemplate.lexer.api.TokenType;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Set;
 
 public final class JJTemplateSpellcheckingStrategy extends SpellcheckingStrategy {
     private static final Tokenizer<JJTemplateFile> VARIABLE_TOKENIZER = new Tokenizer<>() {
@@ -64,5 +69,36 @@ public final class JJTemplateSpellcheckingStrategy extends SpellcheckingStrategy
             return VARIABLE_TOKENIZER;
         }
         return EMPTY_TOKENIZER;
+    }
+
+    @Override
+    public LocalQuickFix[] getRegularFixes(@NotNull PsiElement element,
+                                           @NotNull TextRange textRange,
+                                           boolean useRename,
+                                           String typo) {
+        return getRegularFixes(element, textRange, useRename, typo, null);
+    }
+
+    // Newer IDE versions pass precomputed suggestions through this overload.
+    public LocalQuickFix[] getRegularFixes(@NotNull PsiElement element,
+                                           @NotNull TextRange textRange,
+                                           boolean useRename,
+                                           String typo,
+                                           @Nullable Set<String> suggestions) {
+        var renameFixes = JJTemplateSpellingFixes.createRenameFixes(element, textRange, typo, suggestions);
+        var defaultFixes = super.getRegularFixes(element, textRange, useRename, typo);
+        if (renameFixes.isEmpty()) {
+            return defaultFixes;
+        }
+
+        // Replace the single-word corrections while preserving the dictionary and other actions.
+        var changeFamily = SpellCheckerBundle.message("change.to.title");
+        var fixes = new ArrayList<>(renameFixes);
+        for (var fix : defaultFixes) {
+            if (!changeFamily.equals(fix.getFamilyName())) {
+                fixes.add(fix);
+            }
+        }
+        return fixes.toArray(LocalQuickFix.EMPTY_ARRAY);
     }
 }

@@ -11,36 +11,42 @@ import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.spellchecker.SpellCheckerManager;
-import com.intellij.spellchecker.quickfixes.SpellCheckerQuickFixFactory;
 import com.intellij.spellchecker.util.SpellCheckerBundle;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
-@SuppressWarnings("KotlinInternalInJava")
-public final class JJTemplateSpellcheckerQuickFixFactory extends SpellCheckerQuickFixFactory {
-    @Override
-    public List<LocalQuickFix> createChangeToVariantsFixes(
+final class JJTemplateSpellingFixes {
+    private JJTemplateSpellingFixes() {
+    }
+
+    static List<LocalQuickFix> createRenameFixes(
             @NotNull PsiElement element,
             @NotNull TextRange rangeInElement,
-            @NotNull String typo
+            @NotNull String typo,
+            @Nullable Collection<String> suggestions
     ) {
         var containingFile = element.getContainingFile();
         if (!(containingFile instanceof JJTemplateFile file)) {
-            return null;
+            return List.of();
         }
         var absoluteRange = rangeInElement.shiftRight(element.getTextRange().getStartOffset());
         var occurrence = JJTemplateVariableAnalyzer.findAt(file.getText(), absoluteRange.getStartOffset());
         if (occurrence == null || absoluteRange.getEndOffset() > occurrence.end()) {
-            return null;
+            return List.of();
         }
 
         var originalName = file.getText().substring(occurrence.start(), occurrence.end());
         var typoStart = absoluteRange.getStartOffset() - occurrence.start();
         var typoEnd = absoluteRange.getEndOffset() - occurrence.start();
         var variants = new ArrayList<SpellingVariant>();
-        for (var suggestion : SpellCheckerManager.getInstance(file.getProject()).getSuggestions(typo)) {
+        var spellingSuggestions = suggestions == null
+                ? SpellCheckerManager.getInstance(file.getProject()).getSuggestions(typo)
+                : suggestions;
+        for (var suggestion : spellingSuggestions) {
             variants.add(new SpellingVariant(
                     suggestion,
                     originalName.substring(0, typoStart)
@@ -49,7 +55,7 @@ public final class JJTemplateSpellcheckerQuickFixFactory extends SpellCheckerQui
             ));
         }
         if (variants.isEmpty()) {
-            return null;
+            return List.of();
         }
         return new RenameVariableSpellingChoices(
                 occurrence.declarationStart(), originalName, variants
