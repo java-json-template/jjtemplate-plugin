@@ -9,12 +9,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
 import com.intellij.json.JsonFileType;
 import com.intellij.json.JsonLanguage;
-import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.colors.EditorColorsManager;
 import com.intellij.openapi.editor.ex.EditorEx;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
@@ -370,7 +370,7 @@ public final class JJTemplateSideMenuToolWindowFactory implements ToolWindowFact
                                            @NotNull String output) {
         var outputFile = new LightVirtualFile(outputName, fileType, output);
         outputFile.setWritable(false);
-        FileEditorManager.getInstance(project).openFile(outputFile, true, true);
+        new OpenFileDescriptor(project, outputFile).navigate(true);
     }
 
     private static void generateContext(
@@ -413,10 +413,9 @@ public final class JJTemplateSideMenuToolWindowFactory implements ToolWindowFact
     }
 
     private static String readFileText(@NotNull VirtualFile sourceFile) {
-        return ReadAction.compute(() -> {
-            var document = FileDocumentManager.getInstance().getDocument(sourceFile);
-            return document == null ? null : document.getText();
-        });
+        // Called from the tool window's Swing button handlers on the EDT.
+        var document = FileDocumentManager.getInstance().getDocument(sourceFile);
+        return document == null ? null : document.getText();
     }
 
     static Map<String, Object> buildContextTemplate(@NotNull String source) {
